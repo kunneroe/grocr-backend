@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 
 export class SupermarketService {
   async getAll(filters: { city?: string; state?: string; status?: string; search?: string }) {

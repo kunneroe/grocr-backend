@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "../generated/prisma/client";
 
 export class TrackingService {
   async getTracking(userId: string, orderId: string) {
@@ -7,41 +7,42 @@ export class TrackingService {
       where: { id: orderId },
       include: {
         supermarket: {
-          select: { name: true, addressLine: true, etaMinMinutes: true, etaMaxMinutes: true }
+          select: {
+            name: true,
+            addressLine: true,
+            etaMinMinutes: true,
+            etaMaxMinutes: true,
+          },
         },
         address: true,
         rider: {
-          select: { id: true, fullName: true, phone: true, vehicleType: true, vehiclePlate: true, rating: true }
+          select: {
+            id: true,
+            fullName: true,
+            phone: true,
+            vehicleType: true,
+            vehiclePlate: true,
+            rating: true,
+          },
         },
         riderLocations: {
           orderBy: { recordedAt: "desc" },
-          take: 1
+          take: 1,
         },
         statusHistory: {
-          orderBy: { createdAt: "desc" }
-        }
-      }
+          orderBy: { createdAt: "desc" },
+        },
+      },
     });
 
     if (!order || order.userId !== userId) {
       throw new Error("Order not found or access denied");
     }
 
-    const etaPlaceholder = order.supermarket.etaMinMinutes && order.supermarket.etaMaxMinutes
-      ? `${order.supermarket.etaMinMinutes} - ${order.supermarket.etaMaxMinutes} mins`
-      : "ETA Pending";
-
-    /* 
-      =======================================================================
-      FUTURE READINESS: REAL-TIME TRACKING (WebSockets)
-      =======================================================================
-      Currently, clients must poll this endpoint to get updates. 
-      In the future, you will establish a WebSocket connection. When the 
-      rider app pushes a location update, the backend will emit an event 
-      (e.g., `rider_location_update`) directly to the connected user's socket 
-      room containing this payload.
-      =======================================================================
-    */
+    const etaPlaceholder =
+      order.supermarket.etaMinMinutes && order.supermarket.etaMaxMinutes
+        ? `${order.supermarket.etaMinMinutes} - ${order.supermarket.etaMaxMinutes} mins`
+        : "ETA Pending";
 
     return {
       orderId: order.id,
@@ -50,21 +51,26 @@ export class TrackingService {
       eta: etaPlaceholder,
       deliveryAddress: order.address,
       supermarket: order.supermarket,
-      rider: order.rider || "Rider is not assigned yet",
-      latestLocation: order.riderLocations.length > 0 ? order.riderLocations[0] : null,
-      statusTimeline: order.statusHistory
+      rider: order.rider ?? "Rider is not assigned yet",
+      latestLocation:
+        order.riderLocations.length > 0 ? order.riderLocations[0] : null,
+      statusTimeline: order.statusHistory,
     };
   }
 
-  async assignRider(userId: string, orderId: string, payload: {
-    fullName: string;
-    phone: string;
-    vehicleType?: string;
-    vehiclePlate?: string;
-    rating?: number;
-    latitude?: number;
-    longitude?: number;
-  }) {
+  async assignRider(
+    userId: string,
+    orderId: string,
+    payload: {
+      fullName: string;
+      phone: string;
+      vehicleType?: string;
+      vehiclePlate?: string;
+      rating?: number;
+      latitude?: number;
+      longitude?: number;
+    }
+  ) {
     const order = await prisma.order.findUnique({ where: { id: orderId } });
     if (!order || order.userId !== userId) {
       throw new Error("Order not found or access denied");
@@ -73,7 +79,7 @@ export class TrackingService {
     const result = await prisma.$transaction(async (tx) => {
       // Find or create rider
       let rider = await tx.rider.findUnique({ where: { phone: payload.phone } });
-      
+
       if (!rider) {
         rider = await tx.rider.create({
           data: {
@@ -82,7 +88,7 @@ export class TrackingService {
             vehicleType: payload.vehicleType,
             vehiclePlate: payload.vehiclePlate,
             rating: payload.rating,
-          }
+          },
         });
       }
 
@@ -91,9 +97,9 @@ export class TrackingService {
         where: { id: orderId },
         data: {
           riderId: rider.id,
-          status: OrderStatus.RIDER_ASSIGNED
+          status: OrderStatus.RIDER_ASSIGNED,
         },
-        include: { rider: true }
+        include: { rider: true },
       });
 
       // Add status history
@@ -103,7 +109,7 @@ export class TrackingService {
           status: OrderStatus.RIDER_ASSIGNED,
           note: `Rider ${rider.fullName} assigned`,
           createdByUserId: userId,
-        }
+        },
       });
 
       // Optionally record initial location
@@ -114,7 +120,7 @@ export class TrackingService {
             orderId: order.id,
             latitude: payload.latitude,
             longitude: payload.longitude,
-          }
+          },
         });
       }
 
@@ -124,49 +130,63 @@ export class TrackingService {
     return result;
   }
 
-  async updateTrackingStatus(userId: string, orderId: string, payload: {
-    status: OrderStatus;
-    note?: string;
-    latitude?: number;
-    longitude?: number;
-  }) {
-    const allowedStatuses = [
-      OrderStatus.RIDER_ASSIGNED, 
-      OrderStatus.PICKED_UP, 
-      OrderStatus.ON_THE_WAY, 
-      OrderStatus.DELIVERED
-    ];
+  async updateTrackingStatus(
+    userId: string,
+    orderId: string,
+    payload: {
+      status: OrderStatus;
+      note?: string;
+      latitude?: number;
+      longitude?: number;
+    }
+  ) {
+    const allowedStatuses: OrderStatus[] = [
+  OrderStatus.RIDER_ASSIGNED,
+  OrderStatus.PICKED_UP,
+  OrderStatus.ON_THE_WAY,
+  OrderStatus.DELIVERED,
+];
 
     if (!allowedStatuses.includes(payload.status)) {
       throw new Error("Invalid tracking status update");
     }
 
     const order = await prisma.order.findUnique({ where: { id: orderId } });
-    if (!order || order.userId !== userId) {
-      throw new Error("Order not found or access denied");
+
+    if (!order) {
+      throw new Error("Order not found");
     }
 
-    /* 
-      =======================================================================
-      FUTURE READINESS: ROUTING (Google Maps / Mapbox)
-      =======================================================================
-      When `latitude` and `longitude` arrive here, you could asynchronously 
-      call the Google Maps Distance Matrix API or Mapbox Navigation API to 
-      calculate the precise driving time remaining between these coordinates 
-      and the customer's `order.addressId` coordinates. You would then 
-      dynamically update the `eta` field.
-      =======================================================================
-    */
+    // ✅ allow order owner or assigned rider
+    const isOrderOwner = order.userId === userId;
+    const isAssignedRider = order.riderId === userId;
+
+    if (!isOrderOwner && !isAssignedRider) {
+      throw new Error("Access denied");
+    }
+
+    // ✅ prevent updating completed or cancelled orders
+    if (
+      order.status === OrderStatus.DELIVERED ||
+      order.status === OrderStatus.CANCELLED
+    ) {
+      throw new Error("Cannot update a completed or cancelled order");
+    }
 
     const result = await prisma.$transaction(async (tx) => {
-      const updateData: any = { status: payload.status };
+      // ✅ typed update data instead of any
+      const updateData: {
+        status: OrderStatus;
+        deliveredAt?: Date;
+      } = { status: payload.status };
+
       if (payload.status === OrderStatus.DELIVERED) {
         updateData.deliveredAt = new Date();
       }
 
       await tx.order.update({
         where: { id: orderId },
-        data: updateData
+        data: updateData,
       });
 
       await tx.orderStatusHistory.create({
@@ -175,7 +195,7 @@ export class TrackingService {
           status: payload.status,
           note: payload.note,
           createdByUserId: userId,
-        }
+        },
       });
 
       if (payload.latitude && payload.longitude && order.riderId) {
@@ -185,7 +205,7 @@ export class TrackingService {
             orderId: order.id,
             latitude: payload.latitude,
             longitude: payload.longitude,
-          }
+          },
         });
       }
 

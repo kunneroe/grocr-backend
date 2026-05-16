@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
 import { supermarketService } from "../services/supermarket.service";
+import { getErrorMessage } from "../utils/error";
 
 export const supermarketController = {
   async getAll(req: Request, res: Response) {
@@ -12,20 +13,22 @@ export const supermarketController = {
         search: search as string,
       });
       return res.status(200).json({ supermarkets });
-    } catch (error: any) {
-      return res.status(500).json({ error: error.message || "Internal server error" });
+    } catch (error: unknown) {
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 
-  async getById(req: Request, res: Response) {
+  async getById(req: Request<{ id: string }>, res: Response) {
     try {
-      const supermarket = await supermarketService.getById(req.params.id);
+      const { id } = req.params;
+
+      const supermarket = await supermarketService.getById(id);
       if (!supermarket) {
         return res.status(404).json({ error: "Supermarket not found" });
       }
       return res.status(200).json({ supermarket });
-    } catch (error: any) {
-      return res.status(500).json({ error: error.message || "Internal server error" });
+    } catch (error: unknown) {
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 };

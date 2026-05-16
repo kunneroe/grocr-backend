@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { OrderStatus } from "@prisma/client";
+import { OrderStatus } from "../generated/prisma/client";
 
 export class OrderService {
   async getOrders(userId: string, filters: { status?: OrderStatus, activeOnly?: boolean, pastOnly?: boolean } = {}) {

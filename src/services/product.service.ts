@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../generated/prisma/client";
 
 export class ProductService {
   async getSupermarketProducts(

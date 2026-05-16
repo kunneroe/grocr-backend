@@ -34,14 +34,18 @@ export const cartController = {
     }
   },
 
-  async updateItemQuantity(req: Request, res: Response) {
+  async updateItemQuantity(req: Request<{ itemId: string }>, res: Response) {
     try {
       const userId = req.user.id;
-      const itemId = req.params.itemId;
+      const { itemId } = req.params;
       const { quantity } = req.body;
 
-      if (typeof quantity !== "number") {
-        return res.status(400).json({ error: "quantity is required" });
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
+
+      if (typeof quantity !== "number" || quantity < 1) {
+        return res.status(400).json({ error: "Quantity must be a number greater than 0" });
       }
 
       const cart = await cartService.updateItemQuantity(userId, itemId, quantity);
@@ -54,10 +58,14 @@ export const cartController = {
     }
   },
 
-  async deleteItem(req: Request, res: Response) {
+  async deleteItem(req: Request<{ itemId: string }>, res: Response) {
     try {
       const userId = req.user.id;
-      const itemId = req.params.itemId;
+      const { itemId } = req.params;
+
+      if (!itemId) {
+        return res.status(400).json({ error: "Item ID is required" });
+      }
 
       const cart = await cartService.deleteItem(userId, itemId);
       return res.status(200).json({ cart });

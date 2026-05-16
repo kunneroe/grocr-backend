@@ -1,6 +1,18 @@
 import { Request, Response } from "express";
 import { addressService } from "../services/address.service";
-import { AddressLabel } from "@prisma/client";
+import { AddressLabel } from "../generated/prisma/client";
+import { getErrorMessage } from "../utils/error";
+
+
+// ✅ helper to check Prisma not found error
+const isPrismaNotFound = (error: unknown): boolean => {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code: string }).code === "P2025"
+  );
+};
 
 export const addressController = {
   async getUserAddresses(req: Request, res: Response) {
@@ -8,8 +20,8 @@ export const addressController = {
       const userId = req.user.id;
       const addresses = await addressService.getUserAddresses(userId);
       return res.status(200).json({ addresses });
-    } catch (error: any) {
-      return res.status(500).json({ error: error.message || "Internal server error" });
+    } catch (error: unknown) {
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 
@@ -57,16 +69,16 @@ export const addressController = {
       });
 
       return res.status(201).json({ address });
-    } catch (error: any) {
-      return res.status(500).json({ error: error.message || "Internal server error" });
+    } catch (error: unknown) {
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 
   async updateAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.params.id;
-      
+      const addressId = req.user.addressId;
+
       const {
         label,
         labelOther,
@@ -104,39 +116,39 @@ export const addressController = {
       });
 
       return res.status(200).json({ address });
-    } catch (error: any) {
-      if (error.code === 'P2025') {
+    } catch (error: unknown) {
+      if (isPrismaNotFound(error)) {
         return res.status(404).json({ error: "Address not found or does not belong to user" });
       }
-      return res.status(500).json({ error: error.message || "Internal server error" });
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 
   async deleteAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.params.id;
+      const addressId = req.user.addressId;
       await addressService.deleteAddress(userId, addressId);
       return res.status(200).json({ message: "Address deleted successfully" });
-    } catch (error: any) {
-      if (error.code === 'P2025') {
+    } catch (error: unknown) {
+      if (isPrismaNotFound(error)) {
         return res.status(404).json({ error: "Address not found" });
       }
-      return res.status(500).json({ error: error.message || "Internal server error" });
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 
   async setDefaultAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.params.id;
+      const addressId = req.user.addressId;
       const address = await addressService.setDefaultAddress(userId, addressId);
       return res.status(200).json({ address });
-    } catch (error: any) {
-      if (error.code === 'P2025') {
+    } catch (error: unknown) {
+      if (isPrismaNotFound(error)) {
         return res.status(404).json({ error: "Address not found or does not belong to user" });
       }
-      return res.status(500).json({ error: error.message || "Internal server error" });
+      return res.status(500).json({ error: getErrorMessage(error) });
     }
   },
 };

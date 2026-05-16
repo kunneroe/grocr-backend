@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { PaymentStatus } from "@prisma/client";
+import { PaymentStatus } from "../generated/prisma/client";
 
 export class PaymentService {
   async getPayment(userId: string, orderId: string) {

@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { Prisma } from "@prisma/client";
+
 
 export class CartService {
   async getCart(userId: string) {

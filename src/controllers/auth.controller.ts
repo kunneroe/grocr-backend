@@ -1,6 +1,12 @@
 import { Request, Response } from "express";
 import { authService } from "../services/auth.service";
 
+// ✅ helper to safely extract error message
+const getErrorMessage = (error: unknown): string => {
+  if (error instanceof Error) return error.message;
+  return "An unexpected error occurred";
+};
+
 export const authController = {
   async register(req: Request, res: Response) {
     try {
@@ -12,8 +18,8 @@ export const authController = {
 
       const result = await authService.register({ fullName, email, phone, password });
       return res.status(201).json(result);
-    } catch (error: any) {
-      return res.status(400).json({ error: error.message || "Registration failed" });
+    } catch (error: unknown) {
+      return res.status(400).json({ error: getErrorMessage(error) || "Registration failed" });
     }
   },
 
@@ -27,8 +33,8 @@ export const authController = {
 
       const result = await authService.login({ identifier, password });
       return res.status(200).json(result);
-    } catch (error: any) {
-      return res.status(401).json({ error: error.message || "Login failed" });
+    } catch (error: unknown) {
+      return res.status(401).json({ error: getErrorMessage(error) || "Login failed" });
     }
   },
 
@@ -38,8 +44,8 @@ export const authController = {
         return res.status(401).json({ error: "Not authenticated" });
       }
       return res.status(200).json({ user: req.user });
-    } catch (error: any) {
-      return res.status(500).json({ error: "Internal server error" });
+    } catch (error: unknown) {
+      return res.status(500).json({ error: getErrorMessage(error) || "Internal server error" });
     }
   },
 };
