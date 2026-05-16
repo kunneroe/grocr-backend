@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main, develop]
+    branches: [main, develop, fix/database-connection]  # 👈 add your branch
   pull_request:
-    branches: [main, develop]
+    branches: [main, develop, fix/database-connection]
 
 jobs:
   test:
