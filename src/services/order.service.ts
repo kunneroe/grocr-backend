@@ -3,7 +3,7 @@ import { OrderStatus } from "@prisma/client";
 
 export class OrderService {
   async getOrders(userId: string, filters: { status?: OrderStatus, activeOnly?: boolean, pastOnly?: boolean } = {}) {
-    let whereClause: any = { userId };
+    const whereClause: any = { userId };
 
     if (filters.status) {
       whereClause.status = filters.status;

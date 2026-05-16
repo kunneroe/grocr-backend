@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 
 export class CartService {
   async getCart(userId: string) {
-    let cart = await prisma.cart.findUnique({
+    const cart = await prisma.cart.findUnique({
       where: { userId },
       include: {
         supermarket: true,
