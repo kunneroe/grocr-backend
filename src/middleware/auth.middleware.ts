@@ -3,6 +3,7 @@ import { verifyToken } from "../utils/jwt";
 import { prisma } from "../prisma/client";
 
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: any;
@@ -32,7 +33,7 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     req.user = userWithoutPassword;
 
     next();
-  } catch (error) {
+  } catch (_error) {
     return res.status(401).json({ error: "Unauthorized: Invalid token" });
   }
 };
