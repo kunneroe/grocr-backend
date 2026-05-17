@@ -19,6 +19,19 @@ enum SupermarketStatus {
   CLOSED
 }
 
+model AuditLog {
+  id        String   @id @default(cuid())
+  userId    String
+  action    String
+  ipAddress String?
+  userAgent String?
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@index([action])
+}
+
 enum OrderStatus {
   CONFIRMED
   PREPARING
