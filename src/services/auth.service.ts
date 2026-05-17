@@ -1,6 +1,6 @@
 import { prisma } from "../prisma/client";
 import { hashPassword, comparePassword } from "../utils/password";
-import { generateToken } from "../utils/jwt";
+import { generateAccessToken, generateRefreshToken } from "../utils/jwt";
 
 export class AuthService {
   async register(data: { fullName: string; email?: string; phone?: string; password: string }) {
@@ -29,7 +29,7 @@ export class AuthService {
       },
     });
 
-    const token = generateToken({ userId: user.id });
+    const token = generateAccessToken({ userId: user.id });
 
     const { passwordHash: _, ...userWithoutPassword } = user;
 
@@ -51,11 +51,11 @@ export class AuthService {
     if (!isPasswordValid) {
       throw new Error("Invalid credentials");
     }
-
-    const token = generateToken({ userId: user.id });
+    const accessToken = generateAccessToken({ userId: user.id });
+    const refreshToken = generateRefreshToken({ userId: user.id });
     const { passwordHash: _, ...userWithoutPassword } = user;
 
-    return { user: userWithoutPassword, token };
+    return { user: userWithoutPassword, accessToken, refreshToken };
   }
 }
 

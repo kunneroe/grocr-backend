@@ -1,14 +1,17 @@
+// src/utils/jwt.ts
 import jwt from "jsonwebtoken";
-import { env } from "../config/env";
 
-export interface JwtPayload {
-  userId: string;
-}
+const ACCESS_SECRET = process.env.JWT_SECRET!;
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET!;
 
-export function generateToken(payload: JwtPayload): string {
-  return jwt.sign(payload, env.JWT_SECRET, { expiresIn: "7d" });
-}
+export const generateAccessToken = (payload: { userId: string }) => {
+  return jwt.sign(payload, ACCESS_SECRET, { expiresIn: "15m" }); // short lived
+};
 
-export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, env.JWT_SECRET) as JwtPayload;
-}
+export const generateRefreshToken = (payload: { userId: string }) => {
+  return jwt.sign(payload, REFRESH_SECRET, { expiresIn: "7d" }); // long lived
+};
+
+export const verifyRefreshToken = (token: string) => {
+  return jwt.verify(token, REFRESH_SECRET) as { userId: string };
+};

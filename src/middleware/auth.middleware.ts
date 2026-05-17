@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { verifyToken } from "../utils/jwt";
+import { verifyRefreshToken } from "../utils/jwt";
 import { prisma } from "../prisma/client";
 
 declare global {
@@ -19,7 +19,7 @@ export const authMiddleware = async (req: Request, res: Response, next: NextFunc
     }
 
     const token = authHeader.split(" ")[1];
-    const payload = verifyToken(token);
+    const payload = verifyRefreshToken(token);
 
     const user = await prisma.user.findUnique({
       where: { id: payload.userId },
