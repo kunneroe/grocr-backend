@@ -1,5 +1,5 @@
 import { prisma } from "../prisma/client";
-import { PaymentMethod, OrderStatus, PaymentStatus } from "@prisma/client";
+import { PaymentMethod, OrderStatus, PaymentStatus } from "../generated/prisma/client";
 
 export class CheckoutService {
   async processCheckout(
