@@ -41,6 +41,9 @@ export class AddressService {
   }
 
   async updateAddress(userId: string, addressId: string, data: any) {
+    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
+    if (!address) throw { code: "P2025" };
+
     const isDefault = data.isDefault === true;
 
     if (isDefault) {
@@ -50,7 +53,7 @@ export class AddressService {
           data: { isDefault: false },
         }),
         prisma.address.update({
-          where: { id: addressId, userId },
+          where: { id: addressId },
           data,
         }),
       ]);
@@ -58,25 +61,31 @@ export class AddressService {
     }
 
     return prisma.address.update({
-      where: { id: addressId, userId },
+      where: { id: addressId },
       data,
     });
   }
 
   async deleteAddress(userId: string, addressId: string) {
+    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
+    if (!address) throw { code: "P2025" };
+
     return prisma.address.delete({
-      where: { id: addressId, userId },
+      where: { id: addressId },
     });
   }
 
   async setDefaultAddress(userId: string, addressId: string) {
+    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
+    if (!address) throw { code: "P2025" };
+
     const [, updatedAddress] = await prisma.$transaction([
       prisma.address.updateMany({
         where: { userId, isDefault: true },
         data: { isDefault: false },
       }),
       prisma.address.update({
-        where: { id: addressId, userId },
+        where: { id: addressId },
         data: { isDefault: true },
       }),
     ]);

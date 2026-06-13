@@ -12,6 +12,10 @@ export const generateRefreshToken = (payload: { userId: string }) => {
   return jwt.sign(payload, REFRESH_SECRET, { expiresIn: "7d" }); // long lived
 };
 
+export const verifyAccessToken = (token: string) => {
+  return jwt.verify(token, ACCESS_SECRET) as { userId: string };
+};
+
 export const verifyRefreshToken = (token: string) => {
   return jwt.verify(token, REFRESH_SECRET) as { userId: string };
 };

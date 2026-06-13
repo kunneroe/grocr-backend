@@ -77,7 +77,7 @@ export const addressController = {
   async updateAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.user.addressId;
+      const addressId = req.params.id;
 
       const {
         label,
@@ -127,7 +127,7 @@ export const addressController = {
   async deleteAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.user.addressId;
+      const addressId = req.params.id;
       await addressService.deleteAddress(userId, addressId);
       return res.status(200).json({ message: "Address deleted successfully" });
     } catch (error: unknown) {
@@ -141,7 +141,7 @@ export const addressController = {
   async setDefaultAddress(req: Request, res: Response) {
     try {
       const userId = req.user.id;
-      const addressId = req.user.addressId;
+      const addressId = req.params.id;
       const address = await addressService.setDefaultAddress(userId, addressId);
       return res.status(200).json({ address });
     } catch (error: unknown) {
