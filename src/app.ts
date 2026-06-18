@@ -1,7 +1,6 @@
 import cors from "cors";
 import express from "express";
 
-// Import all routers
 import { addressRouter } from "./routes/address.routes";
 import { authRouter } from "./routes/auth.routes";
 import { cartRouter } from "./routes/cart.routes";
@@ -16,23 +15,23 @@ import { trackingRouter } from "./routes/tracking.routes";
 
 export const app = express();
 
-// Configure CORS for all origins (*)
-app.use(cors({ origin: "*" }));
+app.use(cors());
 app.use(express.json());
 
-// Mount routers
-const apiRouter = express.Router();
+// Health check
+app.get("/api/v1/health", (_req, res) => {
+  res.json({ status: "ok" });
+});
 
-apiRouter.use("/addresses", addressRouter);
-apiRouter.use("/auth", authRouter);
-apiRouter.use("/cart", cartRouter);
-apiRouter.use("/categories", categoryRouter);
-apiRouter.use("/checkout", checkoutRouter);
-apiRouter.use("/health", healthRouter);
-apiRouter.use("/orders", orderRouter);
-apiRouter.use("/payments", paymentRouter);
-apiRouter.use("/products", productRouter);
-apiRouter.use("/supermarkets", supermarketRouter);
-apiRouter.use("/tracking", trackingRouter);
-
-app.use("/api/v1", apiRouter);
+// API routes
+app.use("/api/v1/addresses", addressRouter);
+app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/cart", cartRouter);
+app.use("/api/v1/categories", categoryRouter);
+app.use("/api/v1/checkout", checkoutRouter);
+app.use("/api/v1/health", healthRouter);
+app.use("/api/v1/orders", orderRouter);
+app.use("/api/v1/payments", paymentRouter);
+app.use("/api/v1/products", productRouter);
+app.use("/api/v1/supermarkets", supermarketRouter);
+app.use("/api/v1/tracking", trackingRouter);

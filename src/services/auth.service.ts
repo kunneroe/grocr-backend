@@ -29,12 +29,11 @@ export class AuthService {
       },
     });
 
-    const accessToken = generateAccessToken({ userId: user.id });
-    const refreshToken = generateRefreshToken({ userId: user.id });
+    const token = generateAccessToken({ userId: user.id });
 
     const { passwordHash: _, ...userWithoutPassword } = user;
 
-    return { user: userWithoutPassword, accessToken, refreshToken };
+    return { user: userWithoutPassword, token };
   }
 
   async login(data: { identifier: string; password: string }) {

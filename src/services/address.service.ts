@@ -15,82 +15,69 @@ export class AddressService {
     const isDefault = data.isDefault === true;
 
     if (isDefault) {
-      const [, newAddress] = await prisma.$transaction([
-        prisma.address.updateMany({
+      return prisma.$transaction(async (tx) => {
+        await tx.address.updateMany({
           where: { userId, isDefault: true },
           data: { isDefault: false },
-        }),
-        prisma.address.create({
-          data: {
-            ...data,
-            userId,
-            isDefault: true,
-          },
-        }),
-      ]);
-      return newAddress;
+        });
+        return tx.address.create({
+          data: { ...data, userId, isDefault: true },
+        });
+      });
     }
 
     return prisma.address.create({
-      data: {
-        ...data,
-        userId,
-        isDefault: false,
-      },
+      data: { ...data, userId, isDefault: false },
     });
   }
 
   async updateAddress(userId: string, addressId: string, data: any) {
-    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
-    if (!address) throw { code: "P2025" };
-
     const isDefault = data.isDefault === true;
 
     if (isDefault) {
-      const [, updatedAddress] = await prisma.$transaction([
-        prisma.address.updateMany({
+      return prisma.$transaction(async (tx) => {
+        // Verify ownership — throws P2025 if not found/not owned
+        await tx.address.findFirstOrThrow({ where: { id: addressId, userId } });
+        await tx.address.updateMany({
           where: { userId, isDefault: true, id: { not: addressId } },
           data: { isDefault: false },
-        }),
-        prisma.address.update({
+        });
+        return tx.address.update({
           where: { id: addressId },
           data,
-        }),
-      ]);
-      return updatedAddress;
+        });
+      });
     }
 
-    return prisma.address.update({
-      where: { id: addressId },
-      data,
+    // Verify ownership then update
+    return prisma.$transaction(async (tx) => {
+      await tx.address.findFirstOrThrow({ where: { id: addressId, userId } });
+      return tx.address.update({ where: { id: addressId }, data });
     });
   }
 
   async deleteAddress(userId: string, addressId: string) {
-    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
-    if (!address) throw { code: "P2025" };
-
-    return prisma.address.delete({
-      where: { id: addressId },
+    return prisma.$transaction(async (tx) => {
+      await tx.address.findFirstOrThrow({ where: { id: addressId, userId } });
+      return tx.address.delete({ where: { id: addressId } });
     });
   }
 
   async setDefaultAddress(userId: string, addressId: string) {
-    const address = await prisma.address.findFirst({ where: { id: addressId, userId } });
-    if (!address) throw { code: "P2025" };
-
-    const [, updatedAddress] = await prisma.$transaction([
-      prisma.address.updateMany({
+    return prisma.$transaction(async (tx) => {
+      // Verify ownership — throws P2025 if not found/not owned
+      await tx.address.findFirstOrThrow({ where: { id: addressId, userId } });
+      await tx.address.updateMany({
         where: { userId, isDefault: true },
         data: { isDefault: false },
-      }),
-      prisma.address.update({
+      });
+      return tx.address.update({
         where: { id: addressId },
         data: { isDefault: true },
-      }),
-    ]);
-    return updatedAddress;
+      });
+    });
   }
 }
 
 export const addressService = new AddressService();
+

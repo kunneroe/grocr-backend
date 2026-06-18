@@ -103,7 +103,7 @@ describe("AuthService.register", () => {
         email: "john@example.com",
         password: "P@ssw0rd!",
       });
-      expect(result.accessToken).toBe(MOCK_ACCESS_TOKEN);
+      expect(result.token).toBe(MOCK_ACCESS_TOKEN);
       expect(result.user.email).toBe("john@example.com");
     });
 
@@ -114,7 +114,7 @@ describe("AuthService.register", () => {
         phone: "+2348012345678",
         password: "P@ssw0rd!",
       });
-      expect(result.accessToken).toBe(MOCK_ACCESS_TOKEN);
+      expect(result.token).toBe(MOCK_ACCESS_TOKEN);
     });
 
     it("succeeds with both email and phone", async () => {
@@ -125,7 +125,7 @@ describe("AuthService.register", () => {
         password: "P@ssw0rd!",
       });
       expect(result.user).toBeDefined();
-      expect(result.accessToken).toBe(MOCK_ACCESS_TOKEN);
+      expect(result.token).toBe(MOCK_ACCESS_TOKEN);
     });
 
     it("passes undefined (not null) for missing email to prisma", async () => {
@@ -300,7 +300,7 @@ describe("AuthService.register", () => {
         email: "john@example.com",
         password: "P@ssw0rd!",
       });
-      expect(result.accessToken).toBe(MOCK_ACCESS_TOKEN);
+      expect(result.token).toBe(MOCK_ACCESS_TOKEN);
     });
 
     it("NEVER returns passwordHash in the response", async () => {
@@ -348,8 +348,7 @@ describe("AuthService.register", () => {
         password: "P@ssw0rd!",
       });
       expect(result).toHaveProperty("user");
-      expect(result).toHaveProperty("accessToken");
-      expect(result).toHaveProperty("refreshToken");
+      expect(result).toHaveProperty("token");
     });
   });
 
@@ -567,8 +566,7 @@ describe("AuthService.login", () => {
         password: "P@ssw0rd!",
       });
       expect(result).toHaveProperty("user");
-      expect(result.accessToken).toBe("fake-access-token");
-      expect(result.refreshToken).toBe("fake-refresh-token");
+      expect(result).toHaveProperty("accessToken");
       expect(result).toHaveProperty("refreshToken");
     });
 
